@@ -1447,7 +1447,7 @@
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyRiGa5jg1roJh3drjIvHv96axQiX_bTDnGiGAeeGFsxb94_G1xA1z6GFkk5n0eZ97B5g/exec";
-const APP_VERSION = "2026-10-11-1400"; // must be bumped manually on every deploy — see note below
+const APP_VERSION = "2026-10-21-1200"; // must be bumped manually on every deploy — see note below
 const AGE = "U11";
 
 // ── ACCESS CONTROL ──
@@ -1556,9 +1556,22 @@ function getSquad(team) {
   return [...(DEFAULT_SQUADS[team] || [])]; // fallback while the real list is still loading
 }
 
-const TEAM_LEAGUES = {
-  Blues: 'Azure', Reds: 'White', Royals: 'Lime', Stripes: 'Emerald'
+// League each team plays in. Leagues change mid-season, so the league is looked up
+// by MATCH DATE (not just team) - each entry applies from its 'from' date onward.
+const LEAGUE_HISTORY = {
+  Reds:    [{ from: '0000-00-00', league: 'Amber' }],
+  Blues:   [{ from: '0000-00-00', league: 'Lime' },  { from: '2026-10-31', league: 'Amber' }],
+  Royals:  [{ from: '0000-00-00', league: 'Cream' }],
+  Stripes: [{ from: '0000-00-00', league: 'Sky' },   { from: '2026-10-31', league: 'Lime' }]
 };
+function leagueFor(team, isoDate) {
+  const hist = LEAGUE_HISTORY[team] || [];
+  const d = isoDate || new Date().toISOString().split('T')[0];
+  let league = hist.length ? hist[0].league : '';
+  hist.forEach(h => { if (d >= h.from) league = h.league; });
+  return league;
+}
+const TEAM_LEAGUES = new Proxy({}, { get: (_, team) => leagueFor(team) }); // today's league, for places with no match date yet
 const TEAM_COLOURS = {
   Blues: '#2196F3', Reds: '#cc1818', Royals: '#1a3a8f', Stripes: '#1565C0'
 };
@@ -2556,7 +2569,7 @@ function buildRows() {
   const goalsAgainst = state.events.filter(e => e.type === 'oppo').length;
   const result = goalsFor > goalsAgainst ? 'W' : goalsFor === goalsAgainst ? 'D' : 'L';
   const date = formatDate(state.matchDate);
-  const base = { Date: date, Age: AGE, Team: state.team, League: state.league, Opponent: state.opponent, Result: result, Venue: state.venue, MatchID: state.matchId };
+  const base = { Date: date, Age: AGE, Team: state.team, League: leagueFor(state.team, state.matchDate), Opponent: state.opponent, Result: result, Venue: state.venue, MatchID: state.matchId };
 
   // A guest's Player-field prefix is their own real home team, not the team
   // whose match this is — so a loaned player's personal stats always sit
@@ -2728,7 +2741,7 @@ async function submitMatch() {
       id: Date.now().toString(),
       matchId: state.matchId,
       date: formatDate(state.matchDate),
-      team: state.team, league: state.league, opponent: state.opponent,
+      team: state.team, league: leagueFor(state.team, state.matchDate), opponent: state.opponent,
       venue: state.venue, age: AGE, result,
       goalsFor, goalsAgainst,
       events: JSON.parse(JSON.stringify(state.events)),
