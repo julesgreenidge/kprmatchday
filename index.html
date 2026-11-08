@@ -1447,7 +1447,7 @@
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyRiGa5jg1roJh3drjIvHv96axQiX_bTDnGiGAeeGFsxb94_G1xA1z6GFkk5n0eZ97B5g/exec";
-const APP_VERSION = "2026-10-21-1200"; // must be bumped manually on every deploy — see note below
+const APP_VERSION = "2026-11-08-1500"; // must be bumped manually on every deploy — see note below
 const AGE = "U11";
 
 // ── ACCESS CONTROL ──
@@ -1552,8 +1552,9 @@ async function loadSquadData(force = false) {
 }
 
 function getSquad(team) {
-  if (SQUAD_DATA && SQUAD_DATA[team]) return [...SQUAD_DATA[team]];
-  return [...(DEFAULT_SQUADS[team] || [])]; // fallback while the real list is still loading
+  // Always alphabetical (case-insensitive) so every picker and the squad manager list players the same way
+  const list = (SQUAD_DATA && SQUAD_DATA[team]) ? SQUAD_DATA[team] : (DEFAULT_SQUADS[team] || []); // default = fallback while the real list is still loading
+  return [...list].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
 }
 
 // League each team plays in. Leagues change mid-season, so the league is looked up
