@@ -1357,6 +1357,8 @@
 
     <!-- View mode buttons -->
     <div id="hdViewBtns" style="margin-top:16px;">
+    <button id="hdWhatsappBtn" class="btn-secondary" onclick="shareHistoryWhatsApp()" style="width:100%;background:#25D366;color:white;border-color:#25D366;margin-bottom:8px;">WhatsApp Summary <svg width="16" height="16" viewBox="0 0 24 24" fill="white" style="vertical-align:middle;margin-left:4px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.555 4.116 1.523 5.845L.057 23.428a.75.75 0 0 0 .915.915l5.638-1.481A11.945 11.945 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.703 9.703 0 0 1-4.953-1.355l-.355-.211-3.683.967.983-3.595-.231-.369A9.712 9.712 0 0 1 2.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/></svg></button>
+
       <div style="display:flex;gap:8px;">
         <button id="hdEditBtn" class="btn-secondary" style="flex:1;" onclick="toggleHistoryEdit()">Edit</button>
         <button id="hdDeleteBtn" class="btn-danger" style="flex:1;" onclick="deleteHistoryMatch()">Delete match</button>
@@ -1447,7 +1449,7 @@
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyRiGa5jg1roJh3drjIvHv96axQiX_bTDnGiGAeeGFsxb94_G1xA1z6GFkk5n0eZ97B5g/exec";
-const APP_VERSION = "2026-11-08-1500"; // must be bumped manually on every deploy — see note below
+const APP_VERSION = "2026-12-07-1200"; // must be bumped manually on every deploy — see note below
 const AGE = "U11";
 
 // ── ACCESS CONTROL ──
@@ -2852,6 +2854,49 @@ function fallbackCopy(text, btn) {
   try { document.execCommand('copy'); setWaBtnCopied(btn); }
   catch(e) { showToast('Could not copy — try manually'); }
   document.body.removeChild(ta);
+}
+
+// ── WHATSAPP SUMMARY FROM A SAVED RESULT (Results tab) ──
+function buildWhatsAppTextFromMatch(m) {
+  const opp = m.opponent || 'Opposition';
+  const stripTeam = name => name ? name.replace(/^[^-]+ - /, '') : name;
+  let msg = m.venue === 'Home'
+    ? `*KPR ${m.team} ${m.goalsFor} - ${m.goalsAgainst} ${opp}*\n\n`
+    : `*${opp} ${m.goalsAgainst} - ${m.goalsFor} KPR ${m.team}*\n\n`;
+
+  // Highest count first; ties alphabetical (matches the order Match Day produces)
+  const lines = (map) => Object.entries(map)
+    .map(([p, c]) => [stripTeam(p), c])
+    .filter(([p, c]) => c > 0 && p !== 'Oppo')
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }));
+  const section = (title, map, extra) => {
+    const l = lines(map);
+    if (extra) l.push(extra);
+    msg += `*${title}*\n` + (l.length ? l.map(([p, c]) => `• ${p} x ${c}\n`).join('') : '• NA\n') + '\n';
+  };
+  // Own goals are stored against "<Team> - Oppo" — show them as Own Goal, like Match Day does
+  const og = Object.entries(m.goals || {}).filter(([p]) => stripTeam(p) === 'Oppo').reduce((a, [, c]) => a + c, 0);
+  section('Goals', m.goals || {}, og > 0 ? ['Own Goal', og] : null);
+  section('Assists', m.assists || {});
+  section('Clean Sheet GK', m.csGK || {});
+  section('Clean Sheet DEF', m.csDef || {});
+  if (m.starPlayer) msg += `*Star Player:* ${stripTeam(m.starPlayer)}\n`;
+  if (m.bestPasser) msg += `*Over-achiever:* ${stripTeam(m.bestPasser)}\n`;
+  return msg;
+}
+
+function shareHistoryWhatsApp() {
+  if (!hdMatchRef) return;
+  const text = buildWhatsAppTextFromMatch(hdMatchRef);
+  const btn = document.getElementById('hdWhatsappBtn');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.innerHTML = 'Copied ✓';
+      setTimeout(() => { btn.innerHTML = WA_BTN_HTML; }, 2500);
+    }).catch(() => fallbackCopy(text, btn));
+  } else {
+    fallbackCopy(text, btn);
+  }
 }
 
 // ── EDIT EVENT ──
