@@ -1449,7 +1449,7 @@
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyRiGa5jg1roJh3drjIvHv96axQiX_bTDnGiGAeeGFsxb94_G1xA1z6GFkk5n0eZ97B5g/exec";
-const APP_VERSION = "2026-12-07-1200"; // must be bumped manually on every deploy — see note below
+const APP_VERSION = "2026-12-13-1200"; // must be bumped manually on every deploy — see note below
 const AGE = "U11";
 
 // ── ACCESS CONTROL ──
@@ -3675,9 +3675,15 @@ function renderQuartersTab(data) {
   }
 
   const qs = {1:{gf:0,ga:0,cs:0,gfMatches:0,gaMatches:0},2:{gf:0,ga:0,cs:0,gfMatches:0,gaMatches:0},3:{gf:0,ga:0,cs:0,gfMatches:0,gaMatches:0},4:{gf:0,ga:0,cs:0,gfMatches:0,gaMatches:0}};
-  const matchCount = data.length;
+  // Only matches with quarter-by-quarter rows can say anything about a quarter.
+  // Totals-only matches (entered by hand, no Q1-Q4 info) are left out of these charts,
+  // otherwise they'd count as 'nothing happened' and drag every percentage down.
+  const hasQuarterData = m => (m.sheetRows||[]).some(r => /^Q[1-4]$/.test((r.quarter||'').trim()));
+  const qMatches = data.filter(hasQuarterData);
+  if (!qMatches.length) return '<div style="color:var(--mid-grey);text-align:center;padding:40px 20px;font-size:14px;">No quarter-by-quarter data for these filters.</div>';
+  const matchCount = qMatches.length;
 
-  data.forEach(m => {
+  qMatches.forEach(m => {
     const qData = {1:{gf:0,ga:0,hasCS:false},2:{gf:0,ga:0,hasCS:false},3:{gf:0,ga:0,hasCS:false},4:{gf:0,ga:0,hasCS:false}};
     (m.sheetRows||[]).forEach(r => {
       const q = parseInt((r.quarter||'').replace('Q',''));
