@@ -1449,7 +1449,7 @@
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyRiGa5jg1roJh3drjIvHv96axQiX_bTDnGiGAeeGFsxb94_G1xA1z6GFkk5n0eZ97B5g/exec";
-const APP_VERSION = "2026-12-13-1200"; // must be bumped manually on every deploy — see note below
+const APP_VERSION = "2026-12-18-1200"; // must be bumped manually on every deploy — see note below
 const AGE = "U11";
 
 // ── ACCESS CONTROL ──
@@ -1563,9 +1563,9 @@ function getSquad(team) {
 // by MATCH DATE (not just team) - each entry applies from its 'from' date onward.
 const LEAGUE_HISTORY = {
   Reds:    [{ from: '0000-00-00', league: 'Amber' }],
-  Blues:   [{ from: '0000-00-00', league: 'Lime' },  { from: '2026-10-31', league: 'Amber' }],
+  Blues:   [{ from: '0000-00-00', league: 'Lime' },  { from: '2026-10-31', league: 'Amber' }, { from: '2026-12-18', league: 'Purple' }],
   Royals:  [{ from: '0000-00-00', league: 'Cream' }],
-  Stripes: [{ from: '0000-00-00', league: 'Sky' },   { from: '2026-10-31', league: 'Lime' }]
+  Stripes: [{ from: '0000-00-00', league: 'Sky' },   { from: '2026-10-31', league: 'Lime' }, { from: '2026-12-18', league: 'Amber' }]
 };
 function leagueFor(team, isoDate) {
   const hist = LEAGUE_HISTORY[team] || [];
